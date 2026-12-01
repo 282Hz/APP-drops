@@ -61,7 +61,7 @@ class BottlePainter extends CustomPainter {
     ).createShader(const Rect.fromLTWH(100, 100, 128, 183)));
     canvas.save();
     canvas.clipPath(bottle);
-    final surface = 277 - fraction.clamp(0, 1) * 143;
+    final surface = 277.0 - fraction.clamp(0.0, 1.0).toDouble() * 143;
     final wave = injecting ? 4 + math.sin(progress * math.pi * 10) * 4 : 4.0;
     final liquid = Path()..moveTo(94, surface)
       ..cubicTo(125, surface + wave, 149, surface - wave, 179, surface)

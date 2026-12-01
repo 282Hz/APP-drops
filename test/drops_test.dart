@@ -71,6 +71,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);
+    final profileLabels = ['철수', '유리', '맹구'].map(find.text).toList();
+    final profilePositions = profileLabels.map(tester.getCenter).toList();
+    expect(tester.getCenter(profileLabels[1]).dx, closeTo(195, .5));
+    expect(tester.getBottomLeft(profileLabels[1]).dy, greaterThan(750));
+    final startLabel = tester.widget<Text>(find.text('달리기 시작'));
+    expect(startLabel.maxLines, 1);
+    expect(startLabel.softWrap, isFalse);
     await capture(tester, '01-before-measurement');
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -78,6 +85,8 @@ void main() {
     expect(find.text('0.90 L/h'), findsOneWidget);
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));
+    expect(find.byTooltip('운동 다시 시작'), findsOneWidget);
+    expect(profileLabels.map(tester.getCenter).toList(), profilePositions);
     await tester.tap(find.text('공급'));
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('운동 9분'), findsOneWidget);

@@ -1,7 +1,7 @@
 name: drops
 description: A classroom demonstration of sweat-loss tracking and droplet injection.
 publish_to: none
-version: 1.0.0+1
+version: 1.0.1+2
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -12,3 +12,5 @@ dev_dependencies:
     sdk: flutter
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/drops-logo.webp

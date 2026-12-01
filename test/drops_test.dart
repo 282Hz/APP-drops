@@ -5,6 +5,7 @@ import 'package:drops/hydration.dart';
 import 'package:drops/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> capture(WidgetTester tester, String name) async {
@@ -51,8 +52,20 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const RepaintBoundary(
-      key: ValueKey('capture'), child: DropsApp(showSplash: false),
+    final fontFile = Platform.environment['DROPS_REVIEW_FONT'];
+    if (fontFile != null) {
+      await (FontLoader('Drops Review')
+        ..addFont(File(fontFile).readAsBytes().then(ByteData.sublistView))).load();
+      final flutter = Platform.environment['FLUTTER_ROOT'];
+      final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      if (await icons.exists()) {
+        await (FontLoader('MaterialIcons')
+          ..addFont(icons.readAsBytes().then(ByteData.sublistView))).load();
+      }
+    }
+    await tester.pumpWidget(RepaintBoundary(
+      key: const ValueKey('capture'),
+      child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
     ));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);

@@ -14,8 +14,9 @@ const red = Color(0xffa22437);
 void main() => runApp(const DropsApp());
 
 class DropsApp extends StatelessWidget {
-  const DropsApp({super.key, this.showSplash = true});
+  const DropsApp({super.key, this.showSplash = true, this.fontFamily});
   final bool showSplash;
+  final String? fontFamily;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -25,6 +26,7 @@ class DropsApp extends StatelessWidget {
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: blue),
       scaffoldBackgroundColor: frost,
+      fontFamily: fontFamily,
       fontFamilyFallback: const ['Noto Sans KR', 'Malgun Gothic', 'sans-serif'],
     ),
     home: DropsHome(showSplash: showSplash),
@@ -157,7 +159,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
               ),
               child: SafeArea(
                 child: LayoutBuilder(builder: (context, constraints) {
-                  final stageHeight = (constraints.maxHeight - 350)
+                  final stageHeight = (constraints.maxHeight - 355)
                       .clamp(248.0, 630.0).toDouble();
                   return Center(
                     child: ConstrainedBox(
@@ -338,15 +340,15 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   String get supplyStatus {
     final batch = activeBatch;
     if (batch != null) {
-      return '주입 중 · 물 ${batch.waterMl.toStringAsFixed(1)} mL · NaCl ${batch.sodiumStockMl.toStringAsFixed(2)} mL · KCl ${batch.potassiumStockMl.toStringAsFixed(2)} mL';
+      return '주입 중';
     }
     if (!session.measured) return '땀 측정 → 달리기 → 공급';
     if (!session.hasRoom) return '병 용량 한도 · 병 교체 후 공급 재개';
-    if (session.minutesUntilBatch == 0) return '10분분 확보 · 공급 가능';
+    if (session.minutesUntilBatch == 0) return '운동 10분 경과 · 공급 가능';
     if (session.supplyEnabled) {
       return '자동 공급 ON · 다음 공급까지 운동 ${session.minutesUntilBatch}분';
     }
-    return '운동 10분분씩 공급';
+    return '운동 10분마다 공급';
   }
 
   Widget actions() => Column(
@@ -354,11 +356,13 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
       Row(
         children: [
           Expanded(child: OutlinedButton(
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5)),
             onPressed: measuring != null || session.measured ? null : measure,
             child: Text(measuring != null ? '측정 중' : session.measured ? '측정 완료' : '땀 측정'),
           )),
           const SizedBox(width: 6),
           Expanded(child: OutlinedButton(
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5)),
             onPressed: session.measured ? toggleRun : null,
             child: Text(session.running ? '일시정지' : session.elapsed > 0 ? '계속 달리기' : '달리기 시작'),
           )),
@@ -366,7 +370,9 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
           Expanded(child: FilledButton(
             onPressed: session.measured && session.elapsed > 0 &&
                 !injecting && session.hasRoom ? toggleSupply : null,
-            style: FilledButton.styleFrom(backgroundColor: blue),
+            style: FilledButton.styleFrom(
+              backgroundColor: blue, padding: const EdgeInsets.symmetric(horizontal: 5),
+            ),
             child: Text(session.supplyEnabled ? '공급 끄기' : '공급'),
           )),
         ],
@@ -386,8 +392,22 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
             ),
         ],
       ),
+      if (session.measured)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(_batchDetails(activeBatch ?? SupplyBatch(session.profile, 10)),
+              style: const TextStyle(color: blue, fontSize: 10)),
+          ),
+        ),
     ],
   );
+
+  String _batchDetails(SupplyBatch batch) =>
+      '10분 주입량 · 물 ${batch.waterMl.toStringAsFixed(1)} mL · '
+      'NaCl ${batch.sodiumStockMl.toStringAsFixed(2)} mL · '
+      'KCl ${batch.potassiumStockMl.toStringAsFixed(2)} mL';
 
   Widget profiles() => Row(
     mainAxisAlignment: MainAxisAlignment.center,

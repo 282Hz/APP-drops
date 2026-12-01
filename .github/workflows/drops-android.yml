@@ -37,6 +37,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+        env:
+          DROPS_REVIEW_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
       - run: flutter build apk --release --split-per-abi
       - name: Verify and name Android installer
         run: |

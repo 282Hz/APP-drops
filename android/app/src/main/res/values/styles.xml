@@ -1,0 +1,10 @@
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#0748BB</item>
+        <item name="android:statusBarColor">#0748BB</item>
+        <item name="android:navigationBarColor">#0748BB</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#EDF8FF</item>
+    </style>
+</resources>

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'bottle.dart';
 import 'hydration.dart';
+import 'splash.dart';
 
 const ink = Color(0xff10315f);
 const blue = Color(0xff0754c9);
@@ -45,7 +46,6 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   final sessions = Profile.demos.map(HydrationSession.new).toList();
   late final AnimationController motion;
   late bool splash;
-  Timer? splashTimer;
   Timer? ticker;
   HydrationSession? measuring;
   int selected = 0;
@@ -66,16 +66,10 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
         setState(() => activeBatch = null);
       }
     });
-    if (splash) {
-      splashTimer = Timer(const Duration(milliseconds: 2100), () {
-        setState(() => splash = false);
-      });
-    }
   }
 
   @override
   void dispose() {
-    splashTimer?.cancel();
     ticker?.cancel();
     motion.dispose();
     super.dispose();
@@ -146,7 +140,12 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 350),
     child: splash
-        ? const _Splash(key: ValueKey('splash'))
+        ? DropsSplash(
+            key: const ValueKey('splash'),
+            backgroundColor: frost,
+            wordmarkColor: blue,
+            onFinished: () => setState(() => splash = false),
+          )
         : Scaffold(
             key: const ValueKey('dashboard'),
             body: DecoratedBox(
@@ -158,27 +157,46 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
                 ),
               ),
               child: SafeArea(
-                child: LayoutBuilder(builder: (context, constraints) {
-                  final stageHeight = (constraints.maxHeight - 355)
-                      .clamp(248.0, 630.0).toDouble();
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 600),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          header(),
-                          SizedBox(height: stageHeight, child: stage()),
-                          const SizedBox(height: 9),
-                          losses(),
-                          const SizedBox(height: 10),
-                          actions(),
+                          Expanded(
+                            child: CustomScrollView(
+                              slivers: [
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      header(),
+                                      Expanded(
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(minHeight: 245),
+                                          child: stage(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 9),
+                                      losses(),
+                                      const SizedBox(height: 10),
+                                      actions(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           profiles(),
                         ],
                       ),
                     ),
-                  );
-                }),
+                  ),
+                ),
               ),
             ),
           ),
@@ -186,7 +204,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
 
   Widget header() => Row(
     children: [
-      const Icon(Icons.water_drop, color: blue, size: 28),
+      const Image(image: dropsLogo, width: 35, height: 35, excludeFromSemantics: true),
       const SizedBox(width: 7),
       const Text('DROPS', style: TextStyle(
         fontSize: 29, fontWeight: FontWeight.w900, color: blue, letterSpacing: 1.2,
@@ -212,21 +230,25 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
       child: Stack(
         fit: StackFit.expand,
         children: [
-          AnimatedBuilder(
-            animation: motion,
-            builder: (context, _) {
-              final batch = activeBatch;
-              final progress = batch == null ? 1.0 : motion.value;
-              final fill = batch == null
-                  ? session.bottleVolumeL
-                  : priorVolume + batch.volumeL *
-                      Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
-              return CustomPaint(painter: BottlePainter(
-                fraction: fill / HydrationSession.capacityL,
-                progress: progress, injecting: batch != null,
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              ));
-            },
+          Positioned.fill(
+            top: 37,
+            bottom: 61,
+            child: AnimatedBuilder(
+              animation: motion,
+              builder: (context, _) {
+                final batch = activeBatch;
+                final progress = batch == null ? 1.0 : motion.value;
+                final fill = batch == null
+                    ? session.bottleVolumeL
+                    : priorVolume + batch.volumeL *
+                        Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
+                return CustomPaint(painter: BottlePainter(
+                  fraction: fill / HydrationSession.capacityL,
+                  progress: progress, injecting: batch != null,
+                  fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                ));
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 14, 15, 16),
@@ -363,9 +385,19 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
           )),
           const SizedBox(width: 6),
           Expanded(child: OutlinedButton(
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5)),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+            ),
             onPressed: session.measured ? toggleRun : null,
-            child: Text(session.running ? '일시정지' : session.elapsed > 0 ? '계속 달리기' : '달리기 시작'),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                session.running ? '일시정지' : session.elapsed > 0 ? '계속 달리기' : '달리기 시작',
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
           )),
           const SizedBox(width: 6),
           Expanded(child: FilledButton(
@@ -410,27 +442,40 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
       'NaCl ${batch.sodiumStockMl.toStringAsFixed(2)} mL · '
       'KCl ${batch.potassiumStockMl.toStringAsFixed(2)} mL';
 
-  Widget profiles() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (int i = 0; i < sessions.length; i++)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: ChoiceChip(
-            visualDensity: VisualDensity.compact,
-            label: Text(sessions[i].profile.name, style: const TextStyle(fontSize: 11)),
-            showCheckmark: false,
-            selected: i == selected,
-            onSelected: (_) => changeProfile(i),
+  Widget profiles() {
+    const resetSlotWidth = 48.0;
+    return Row(
+      children: [
+        const SizedBox(width: resetSlotWidth, height: resetSlotWidth),
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              for (int i = 0; i < sessions.length; i++)
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(sessions[i].profile.name, style: const TextStyle(fontSize: 11)),
+                  showCheckmark: false,
+                  selected: i == selected,
+                  onSelected: (_) => changeProfile(i),
+                ),
+            ],
           ),
         ),
-      if (session.elapsed > 0)
-        IconButton(
-          iconSize: 18, tooltip: '운동 다시 시작', onPressed: resetSession,
-          icon: const Icon(Icons.refresh_rounded, color: blue),
+        SizedBox(
+          width: resetSlotWidth,
+          height: resetSlotWidth,
+          child: session.elapsed == 0 ? null : IconButton(
+            iconSize: 18,
+            tooltip: '운동 다시 시작',
+            onPressed: injecting || measuring != null ? null : resetSession,
+            icon: const Icon(Icons.refresh_rounded, color: blue),
+          ),
         ),
-    ],
-  );
+      ],
+    );
+  }
 
   void showScience() {
     final profile = session.profile;
@@ -474,25 +519,4 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
       ),
     );
   }
-}
-
-class _Splash extends StatelessWidget {
-  const _Splash({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: Color(0xff0748bb),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.water_drop, size: 68, color: Color(0xffdcfaff)),
-          Text('DROPS', style: TextStyle(
-            color: Colors.white, fontSize: 48, fontWeight: FontWeight.w900,
-            letterSpacing: 5,
-          )),
-        ],
-      ),
-    ),
-  );
 }

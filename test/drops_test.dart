@@ -54,14 +54,16 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final fontFile = Platform.environment['DROPS_REVIEW_FONT'];
     if (fontFile != null) {
-      await (FontLoader('Drops Review')
-        ..addFont(File(fontFile).readAsBytes().then(ByteData.sublistView))).load();
-      final flutter = Platform.environment['FLUTTER_ROOT'];
-      final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-      if (await icons.exists()) {
-        await (FontLoader('MaterialIcons')
-          ..addFont(icons.readAsBytes().then(ByteData.sublistView))).load();
-      }
+      await tester.runAsync(() async {
+        await (FontLoader('Drops Review')
+          ..addFont(File(fontFile).readAsBytes().then(ByteData.sublistView))).load();
+        final flutter = Platform.environment['FLUTTER_ROOT'];
+        final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+        if (await icons.exists()) {
+          await (FontLoader('MaterialIcons')
+            ..addFont(icons.readAsBytes().then(ByteData.sublistView))).load();
+        }
+      });
     }
     await tester.pumpWidget(RepaintBoundary(
       key: const ValueKey('capture'),

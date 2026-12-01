@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 class BottlePainter extends CustomPainter {
   const BottlePainter({
     required this.fraction, required this.progress, required this.injecting,
+    this.fontFamily,
   });
 
   final double fraction;
   final double progress;
   final bool injecting;
+  final String? fontFamily;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -95,7 +97,7 @@ class BottlePainter extends CustomPainter {
 
     if (injecting) {
       final metric = tube.computeMetrics().first;
-      const symbols = ['Na⁺', 'K⁺', 'Cl⁻', 'H₂O'];
+      const symbols = ['Na+', 'K+', 'Cl−', 'H2O'];
       const colors = [Color(0xffd5fb6e), Color(0xffffc6fb),
         Color(0xffb5f0ff), Color(0xffd7ffff)];
       for (var i = 0; i < 12; i++) {
@@ -114,8 +116,9 @@ class BottlePainter extends CustomPainter {
         canvas.drawCircle(point, 5, Paint()..color = color);
         if (i < 4 && t > .62) {
           final label = TextPainter(
-            text: TextSpan(text: symbols[i], style: const TextStyle(
-              fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white,
+            text: TextSpan(text: symbols[i], style: TextStyle(
+              fontFamily: fontFamily, fontSize: 10,
+              fontWeight: FontWeight.w800, color: Colors.white,
             )),
             textDirection: TextDirection.ltr,
           )..layout();
@@ -129,5 +132,5 @@ class BottlePainter extends CustomPainter {
   @override
   bool shouldRepaint(BottlePainter oldDelegate) =>
     oldDelegate.fraction != fraction || oldDelegate.progress != progress ||
-    oldDelegate.injecting != injecting;
+    oldDelegate.injecting != injecting || oldDelegate.fontFamily != fontFamily;
 }

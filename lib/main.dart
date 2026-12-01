@@ -224,6 +224,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
               return CustomPaint(painter: BottlePainter(
                 fraction: fill / HydrationSession.capacityL,
                 progress: progress, injecting: batch != null,
+                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
               ));
             },
           ),
@@ -253,9 +254,9 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
                       child: Text(
                         session.measured
                             ? '기본액 0.250 L\n'
-                              'Na⁺ ${session.profile.baseNa.toStringAsFixed(0)} · '
-                              'K⁺ ${session.profile.baseK.toStringAsFixed(1)} · '
-                              'Cl⁻ ${session.profile.baseConcentration(Ion.chloride).toStringAsFixed(1)} mM'
+                              'Na+ ${session.profile.baseNa.toStringAsFixed(0)} · '
+                              'K+ ${session.profile.baseK.toStringAsFixed(1)} · '
+                              'Cl− ${session.profile.baseConcentration(Ion.chloride).toStringAsFixed(1)} mM'
                             : '기본액  —\n땀 측정 후 개인화',
                         style: const TextStyle(
                           color: Colors.white, fontSize: 10, height: 1.4,
@@ -290,7 +291,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
 
   Widget losses() {
     final remaining = session.remaining;
-    const labels = ['수분', 'Na⁺', 'K⁺', 'Cl⁻'];
+    const labels = ['수분', 'Na+', 'K+', 'Cl−'];
     final amount = [
       (remaining.volumeL * 1000).toStringAsFixed(0),
       for (final ion in Ion.values) remaining.mg(ion).toStringAsFixed(0),
@@ -456,9 +457,9 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
                   Ion.values.map((ion) => '${ion.symbol} ${session.bottleConcentration(ion).toStringAsFixed(1)} mM').join(' · ')),
                 const SizedBox(height: 12),
               ],
-              const Text('성인 혈중 검사 참고 범위 · 기관별 차이\nNa⁺ 135–145 · K⁺ 3.7–5.2 · Cl⁻ 96–106 mmol/L'),
+              const Text('성인 혈중 검사 참고 범위 · 기관별 차이\nNa+ 135–145 · K+ 3.7–5.2 · Cl− 96–106 mmol/L'),
               const SizedBox(height: 12),
-              const Text('운동 중 문헌 예시\n땀 분비율 약 0.5–2.0 L/h · 땀 Na⁺ 약 10–90 mmol/L. 가상 프로필의 땀 농도는 혈중 검사값과 독립적으로 설정했습니다.'),
+              const Text('운동 중 문헌 예시\n땀 분비율 약 0.5–2.0 L/h · 땀 Na+ 약 10–90 mmol/L. 가상 프로필의 땀 농도는 혈중 검사값과 독립적으로 설정했습니다.'),
               const SizedBox(height: 12),
               const Text('주입 계산\n손실 부피 = 땀 분비율 × 운동 시간\n이온 질량 = 손실 부피 × 땀 농도 × 몰질량\n10분분마다 1 M NaCl·KCl 가상 저장액을 계산하고 나머지 부피는 물로 채웁니다. 염화물은 두 염에서 공급된 양의 합으로 계산합니다.'),
               const SizedBox(height: 12),

@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 enum Ion {
-  sodium('Na⁺', 22.9898),
-  potassium('K⁺', 39.0983),
-  chloride('Cl⁻', 35.45);
+  sodium('Na+', 22.9898),
+  potassium('K+', 39.0983),
+  chloride('Cl−', 35.45);
 
   const Ion(this.symbol, this.mgPerMmol);
   final String symbol;

@@ -73,7 +73,8 @@ void main() {
     expect(find.textContaining('주입 중'), findsOneWidget);
     expect(find.text('0.400 L'), findsOneWidget);
     await capture(tester, '03-injection');
-    await tester.pump(const Duration(milliseconds: 1150));
+    await tester.tap(find.text('일시정지'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('유리'));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);

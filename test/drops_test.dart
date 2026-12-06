@@ -1,5 +1,6 @@
 import 'package:drops/hydration.dart';
 import 'package:drops/main.dart';
+import 'package:drops/splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +32,27 @@ void main() {
     }
   });
 
+  testWidgets('Launch shows the supplied DROPS logo and opens the dashboard', (tester) async {
+    setReviewViewport(tester, const Size(390, 800));
+    final fontFile = reviewFontPath();
+    await loadReviewFont(tester, fontFile);
+    await tester.pumpWidget(RepaintBoundary(
+      key: const ValueKey('capture'),
+      child: DropsApp(fontFamily: fontFile == null ? null : 'Drops Review'),
+    ));
+    final splash = find.byType(DropsSplash);
+    expect(splash, findsOneWidget);
+    await tester.runAsync(() => precacheImage(dropsLogo, tester.element(splash)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2250));
+    expect(splash, findsOneWidget);
+    await capture(tester, '00-startup-logo');
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pumpAndSettle();
+    expect(splash, findsNothing);
+    expect(find.text('땀 측정'), findsOneWidget);
+  });
+
   testWidgets('Measures three profiles and injects at the 10-minute boundary',
       (tester) async {
     setReviewViewport(tester, const Size(390, 800));
@@ -43,6 +65,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.text('DROPS')).style?.fontSize, 29);
     expect(find.text('— L'), findsOneWidget);
+    final brand = find.byWidgetPredicate((widget) => widget is Image && widget.image == dropsLogo);
+    expect(brand, findsOneWidget);
+    await tester.runAsync(() => precacheImage(dropsLogo, tester.element(brand)));
+    await tester.pump();
+    final profiles = ['철수', '영희', '맹구'].map(find.text).toList();
+    final positions = profiles.map(tester.getCenter).toList();
+    expect(positions[1].dx, closeTo(195, .5));
+    expect(positions[1].dy, greaterThan(750));
+    final runLabel = tester.widget<Text>(find.text('달리기 시작'));
+    expect(runLabel.maxLines, 1);
+    expect(runLabel.softWrap, isFalse);
     await capture(tester, '01-before-measurement');
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -51,6 +84,8 @@ void main() {
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const ValueKey('running-motion')), findsOneWidget);
+    expect(find.byTooltip('운동 다시 시작'), findsOneWidget);
+    expect(profiles.map(tester.getCenter).toList(), positions);
     await tester.tap(find.text('공급'));
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('운동 9분'), findsOneWidget);
@@ -88,6 +123,8 @@ void main() {
       child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
     ));
     await tester.pumpAndSettle();
+    await tester.runAsync(() => precacheImage(dropsLogo, tester.element(find.byType(DropsHome))));
+    await tester.pump();
     expect(tester.widget<Text>(find.text('DROPS')).style?.fontSize, 38);
     final profiles = find.byType(ChoiceChip);
     expect(profiles, findsNWidgets(3));

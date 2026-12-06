@@ -19,4 +19,4 @@ flutter test
 flutter build apk --release --split-per-abi
 ```
 
-시작 화면은 임시 DROPS 워드마크를 약 2.1초 표시한다. 최종 로고가 들어오면 `lib/main.dart`의 `_Splash`와 Android 앱 아이콘을 교체한다.
+시작 화면은 282Hz 로고의 화살표를 순서대로 그리고, DROPS 이름과 입 끝의 반짝임을 보여준 뒤 메인 화면으로 전환한다.

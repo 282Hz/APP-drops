@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'bottle.dart';
 import 'hydration.dart';
 import 'runner.dart';
+import 'splash.dart';
 
 const ink = Color(0xff10315f);
 const blue = Color(0xff0754c9);
@@ -48,7 +49,6 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   late final AnimationController motion;
   late final AnimationController stride;
   late bool splash;
-  Timer? splashTimer;
   Timer? ticker;
   HydrationSession? measuring;
   int selected = 0;
@@ -74,16 +74,10 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
         setState(() => activeBatch = null);
       }
     });
-    if (splash) {
-      splashTimer = Timer(const Duration(milliseconds: 2100), () {
-        setState(() => splash = false);
-      });
-    }
   }
 
   @override
   void dispose() {
-    splashTimer?.cancel();
     ticker?.cancel();
     motion.dispose();
     stride.dispose();
@@ -159,7 +153,12 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 350),
     child: splash
-        ? const _Splash(key: ValueKey('splash'))
+        ? DropsSplash(
+            key: const ValueKey('splash'),
+            backgroundColor: frost,
+            wordmarkColor: blue,
+            onFinished: () => setState(() => splash = false),
+          )
         : Scaffold(
             key: const ValueKey('dashboard'),
             body: DecoratedBox(
@@ -177,17 +176,27 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
                   return Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: type(600, 900)),
-                      child: ListView(
+                      child: Padding(
                         padding: EdgeInsets.fromLTRB(type(18, 28), 6, type(18, 28), 6),
-                        children: [
-                          header(),
-                          SizedBox(height: stageHeight, child: stage()),
-                          const SizedBox(height: 9),
-                          losses(),
-                          const SizedBox(height: 10),
-                          actions(),
-                          profiles(),
-                        ],
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: ListView(
+                                padding: EdgeInsets.zero,
+                                children: [
+                                  header(),
+                                  SizedBox(height: stageHeight, child: stage()),
+                                  const SizedBox(height: 9),
+                                  losses(),
+                                  const SizedBox(height: 10),
+                                  actions(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            profiles(),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -199,7 +208,10 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
 
   Widget header() => Row(
     children: [
-      Icon(Icons.water_drop, color: blue, size: type(28, 36)),
+      Image(
+        image: dropsLogo, width: type(35, 46), height: type(35, 46),
+        excludeFromSemantics: true,
+      ),
       const SizedBox(width: 7),
       Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
         'DROPS', style: TextStyle(
@@ -274,8 +286,8 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
 
   Widget bottleAndRunner() => LayoutBuilder(builder: (context, constraints) {
     final runnerHeight = type(38, 53);
-    // The painted bottle and its shadow end just above this point.
-    const runnerTop = .89;
+    // Position the runner below the bottle outline and over its soft shadow.
+    const runnerTop = .96;
     final artSize = math.min(
       constraints.maxWidth, math.max(0.0, constraints.maxHeight - runnerHeight) / runnerTop,
     );
@@ -480,30 +492,31 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
 
   Widget profiles() => Row(
     children: [
-      for (int i = 0; i < sessions.length; i++)
+      SizedBox(width: type(44, 52)),
+      for (int i = 0; i < sessions.length; i++) ...[
+        if (i > 0) SizedBox(width: type(5, 8)),
         Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(right: type(5, 8)),
-            child: ChoiceChip(
-              padding: EdgeInsets.symmetric(vertical: type(5, 8)),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              label: SizedBox(
-                width: double.infinity,
-                height: type(28, 42),
-                child: fitLabel(sessions[i].profile.name, style: TextStyle(
-                  fontSize: type(14, 22), fontWeight: FontWeight.w800,
-                )),
-              ),
-              showCheckmark: false,
-              selected: i == selected,
-              onSelected: (_) => changeProfile(i),
+          child: ChoiceChip(
+            padding: EdgeInsets.symmetric(vertical: type(5, 8)),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            label: SizedBox(
+              width: double.infinity,
+              height: type(28, 42),
+              child: fitLabel(sessions[i].profile.name, style: TextStyle(
+                fontSize: type(14, 22), fontWeight: FontWeight.w800,
+              )),
             ),
+            showCheckmark: false,
+            selected: i == selected,
+            onSelected: injecting || measuring != null ? null : (_) => changeProfile(i),
           ),
         ),
+      ],
       SizedBox(
         width: type(44, 52),
         child: session.elapsed == 0 ? null : IconButton(
-          iconSize: type(18, 26), tooltip: '운동 다시 시작', onPressed: resetSession,
+          iconSize: type(18, 26), tooltip: '운동 다시 시작',
+          onPressed: injecting || measuring != null ? null : resetSession,
           icon: const Icon(Icons.refresh_rounded, color: blue),
         ),
       ),
@@ -552,25 +565,4 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
       ),
     );
   }
-}
-
-class _Splash extends StatelessWidget {
-  const _Splash({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: Color(0xff0748bb),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.water_drop, size: 68, color: Color(0xffdcfaff)),
-          Text('DROPS', style: TextStyle(
-            color: Colors.white, fontSize: 48, fontWeight: FontWeight.w900,
-            letterSpacing: 5,
-          )),
-        ],
-      ),
-    ),
-  );
 }

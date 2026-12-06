@@ -173,28 +173,46 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
                 ),
               ),
               child: SafeArea(
-                child: LayoutBuilder(builder: (context, constraints) {
-                  final stageHeight = (constraints.maxHeight - type(365, 480))
-                      .clamp(type(248, 276), type(630, 690)).toDouble();
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: type(600, 900)),
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(type(18, 28), 6, type(18, 28), 6),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: type(600, 900)),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(type(18, 28), 6, type(18, 28), 6),
+                      child: Column(
                         children: [
-                          header(),
-                          SizedBox(height: stageHeight, child: stage()),
-                          const SizedBox(height: 9),
-                          losses(),
-                          const SizedBox(height: 10),
-                          actions(),
+                          Expanded(
+                            child: CustomScrollView(
+                              slivers: [
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      header(),
+                                      Expanded(
+                                        child: SizedBox(
+                                          key: const ValueKey('bottle-stage'),
+                                          height: type(248, 276),
+                                          child: stage(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 9),
+                                      losses(),
+                                      const SizedBox(height: 10),
+                                      actions(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           profiles(),
                         ],
                       ),
                     ),
-                  );
-                }),
+                  ),
+                ),
               ),
             ),
           ),

@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets('Tablet presentation shows profile amounts and the run state', (tester) async {
-    setReviewViewport(tester, const Size(800, 1280));
+    setReviewViewport(tester, const Size(800, 1000));
     final fontFile = reviewFontPath();
     await loadReviewFont(tester, fontFile);
     await tester.pumpWidget(RepaintBoundary(
@@ -134,6 +134,16 @@ void main() {
     expect(tester.getSize(profiles.first).height, greaterThanOrEqualTo(48));
     expect(find.text('개인별 이온량 · 병 기준'), findsOneWidget);
     expect(find.text('부족 이온 · 수분'), findsOneWidget);
+    final stage = find.byKey(const ValueKey('bottle-stage'));
+    final nameButton = find.widgetWithText(ChoiceChip, '영희');
+    final compactStage = tester.getRect(stage);
+    final compactFooter = tester.getRect(nameButton);
+    expect(compactFooter.bottom, closeTo(994, 1));
+
+    tester.view.physicalSize = const Size(800, 1280);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(stage).height, closeTo(compactStage.height + 280, 1));
+    expect(tester.getRect(nameButton).bottom, closeTo(1274, 1));
     await capture(tester, '04-tablet-before-measurement');
 
     await tester.tap(find.text('영희'));
@@ -145,8 +155,8 @@ void main() {
     expect(find.text('57 mg'), findsOneWidget);
     expect(find.text('0 mL'), findsOneWidget);
     final injectionDetails = find.textContaining('10분 주입량');
-    final profile = find.widgetWithText(ChoiceChip, '영희');
-    final gap = tester.getTopLeft(profile).dy - tester.getBottomLeft(injectionDetails).dy;
+    expect(tester.getRect(nameButton).bottom, closeTo(1274, 1));
+    final gap = tester.getTopLeft(nameButton).dy - tester.getBottomLeft(injectionDetails).dy;
     expect(gap, inInclusiveRange(0, 18));
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));

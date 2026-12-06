@@ -16,7 +16,7 @@ class Profile {
 
   static const demos = [
     Profile('철수', .90, 42, 4.3, 12, 2.2),
-    Profile('유리', .66, 33, 3.8, 10, 2.0),
+    Profile('영희', .66, 33, 3.8, 10, 2.0),
     Profile('맹구', 1.14, 49, 4.9, 14, 2.5),
   ];
 

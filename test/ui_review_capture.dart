@@ -6,6 +6,13 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 
+void setReviewViewport(WidgetTester tester, ui.Size size) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 Future<void> _loadFont(String family, File file) async {
   final bytes = await file.readAsBytes();
   final data = bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes);

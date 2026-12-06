@@ -33,8 +33,7 @@ void main() {
 
   testWidgets('Measures three profiles and injects at the 10-minute boundary',
       (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    setReviewViewport(tester, const Size(390, 800));
     final fontFile = reviewFontPath();
     await loadReviewFont(tester, fontFile);
     await tester.pumpWidget(RepaintBoundary(
@@ -42,6 +41,7 @@ void main() {
       child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
     ));
     await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text('DROPS')).style?.fontSize, 29);
     expect(find.text('— L'), findsOneWidget);
     await capture(tester, '01-before-measurement');
     await tester.tap(find.text('땀 측정'));
@@ -80,8 +80,7 @@ void main() {
   });
 
   testWidgets('Tablet presentation shows profile amounts and the run state', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    setReviewViewport(tester, const Size(800, 1000));
     final fontFile = reviewFontPath();
     await loadReviewFont(tester, fontFile);
     await tester.pumpWidget(RepaintBoundary(
@@ -89,6 +88,7 @@ void main() {
       child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
     ));
     await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text('DROPS')).style?.fontSize, 38);
     final profiles = find.byType(ChoiceChip);
     expect(profiles, findsNWidgets(3));
     expect(tester.getSize(profiles.first).height, greaterThanOrEqualTo(48));

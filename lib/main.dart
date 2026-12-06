@@ -172,7 +172,7 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
               ),
               child: SafeArea(
                 child: LayoutBuilder(builder: (context, constraints) {
-                  final stageHeight = (constraints.maxHeight - type(365, 455))
+                  final stageHeight = (constraints.maxHeight - type(365, 480))
                       .clamp(type(248, 276), type(630, 690)).toDouble();
                   return Center(
                     child: ConstrainedBox(
@@ -412,7 +412,9 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   Widget actions() {
     final buttonSize = Size(0, type(40, 58));
     final buttonPadding = EdgeInsets.symmetric(horizontal: type(5, 12));
-    final buttonText = TextStyle(fontSize: type(14, 22), fontWeight: FontWeight.w700);
+    final buttonText = Theme.of(context).textTheme.labelLarge!.copyWith(
+      fontSize: type(14, 22), fontWeight: FontWeight.w700,
+    );
     final outlineStyle = OutlinedButton.styleFrom(
       padding: buttonPadding, minimumSize: buttonSize, textStyle: buttonText,
     );

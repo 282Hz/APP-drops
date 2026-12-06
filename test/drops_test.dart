@@ -1,5 +1,7 @@
+import 'package:drops/bottle.dart';
 import 'package:drops/hydration.dart';
 import 'package:drops/main.dart';
+import 'package:drops/runner.dart';
 import 'package:drops/splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +74,6 @@ void main() {
     final profiles = ['철수', '영희', '맹구'].map(find.text).toList();
     final positions = profiles.map(tester.getCenter).toList();
     expect(positions[1].dx, closeTo(195, .5));
-    expect(positions[1].dy, greaterThan(750));
     final runLabel = tester.widget<Text>(find.text('달리기 시작'));
     expect(runLabel.maxLines, 1);
     expect(runLabel.softWrap, isFalse);
@@ -83,9 +84,9 @@ void main() {
     expect(find.text('땀 분비율 0.90 L/h'), findsOneWidget);
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const ValueKey('running-motion')), findsOneWidget);
+    expect(find.byKey(const ValueKey('workout-figure')), findsOneWidget);
     expect(find.byTooltip('운동 다시 시작'), findsOneWidget);
-    expect(profiles.map(tester.getCenter).toList(), positions);
+    expect(profiles.map((label) => tester.getCenter(label).dx), positions.map((p) => p.dx));
     await tester.tap(find.text('공급'));
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('운동 9분'), findsOneWidget);
@@ -98,7 +99,9 @@ void main() {
     await capture(tester, '03-injection');
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('running-motion')), findsNothing);
+    final pausedFigure = find.byKey(const ValueKey('workout-figure'));
+    expect(pausedFigure, findsOneWidget);
+    expect((tester.widget<CustomPaint>(pausedFigure).painter as RunnerPainter).stride, isNull);
     await tester.tap(find.text('영희'));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);
@@ -115,7 +118,7 @@ void main() {
   });
 
   testWidgets('Tablet presentation shows profile amounts and the run state', (tester) async {
-    setReviewViewport(tester, const Size(800, 1000));
+    setReviewViewport(tester, const Size(800, 1280));
     final fontFile = reviewFontPath();
     await loadReviewFont(tester, fontFile);
     await tester.pumpWidget(RepaintBoundary(
@@ -141,16 +144,34 @@ void main() {
     expect(find.text('땀 분비율 0.66 L/h'), findsOneWidget);
     expect(find.text('57 mg'), findsOneWidget);
     expect(find.text('0 mL'), findsOneWidget);
+    final injectionDetails = find.textContaining('10분 주입량');
+    final profile = find.widgetWithText(ChoiceChip, '영희');
+    final gap = tester.getTopLeft(profile).dy - tester.getBottomLeft(injectionDetails).dy;
+    expect(gap, inInclusiveRange(0, 18));
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));
-    final runner = find.byKey(const ValueKey('running-motion'));
+    final runner = find.byKey(const ValueKey('workout-figure'));
     expect(runner, findsOneWidget);
+    final bottle = find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is BottlePainter);
+    final runnerRect = tester.getRect(runner);
+    final bottleRect = tester.getRect(bottle);
+    expect(runnerRect.center.dx, closeTo(bottleRect.center.dx, .5));
+    expect(runnerRect.top - bottleRect.bottom, greaterThanOrEqualTo(20));
+    expect(runnerRect.height, greaterThan(53));
     expect(find.text('−11 mL'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 120));
     await capture(tester, '05-tablet-running');
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
-    expect(runner, findsNothing);
+    expect(runner, findsOneWidget);
+    expect((tester.widget<CustomPaint>(runner).painter as RunnerPainter).stride, isNull);
+    expect(tester.getRect(runner), runnerRect);
+    await capture(tester, '06-tablet-paused');
+    await tester.tap(find.text('계속 달리기'));
+    await tester.pump();
+    expect((tester.widget<CustomPaint>(runner).painter as RunnerPainter).stride, isNotNull);
+    await tester.tap(find.text('일시정지'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

@@ -67,6 +67,7 @@ class HydrationSession {
   final Profile profile;
   bool measured = false;
   bool running = false;
+  bool hasStartedRunning = false;
   bool supplyEnabled = false;
   int elapsed = 0;
   int suppliedMinutes = 0;

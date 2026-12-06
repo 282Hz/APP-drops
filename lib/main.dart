@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'bottle.dart';
 import 'hydration.dart';
+import 'runner.dart';
 
 const ink = Color(0xff10315f);
 const blue = Color(0xff0754c9);
@@ -41,9 +43,10 @@ class DropsHome extends StatefulWidget {
   State<DropsHome> createState() => _DropsHomeState();
 }
 
-class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMixin {
+class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   final sessions = Profile.demos.map(HydrationSession.new).toList();
   late final AnimationController motion;
+  late final AnimationController stride;
   late bool splash;
   Timer? splashTimer;
   Timer? ticker;
@@ -54,11 +57,16 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
 
   HydrationSession get session => sessions[selected];
   bool get injecting => motion.isAnimating;
+  bool get tablet => MediaQuery.sizeOf(context).shortestSide >= 600;
+  double type(double phone, double large) => tablet ? large : phone;
 
   @override
   void initState() {
     super.initState();
     splash = widget.showSplash;
+    stride = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 640),
+    );
     motion = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1950),
     )..addStatusListener((status) {
@@ -78,6 +86,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
     splashTimer?.cancel();
     ticker?.cancel();
     motion.dispose();
+    stride.dispose();
     super.dispose();
   }
 
@@ -95,7 +104,9 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   void toggleRun() {
     setState(() => session.running = !session.running);
     ticker?.cancel();
+    if (!session.running) stride.stop();
     if (session.running) {
+      if (!MediaQuery.disableAnimationsOf(context)) stride.repeat();
       ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         setState(() {
           session.elapsed++;
@@ -126,6 +137,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   void changeProfile(int index) {
     if (index == selected || injecting || measuring != null) return;
     ticker?.cancel();
+    stride.reset();
     setState(() {
       session.running = false;
       selected = index;
@@ -135,6 +147,7 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
   void resetSession() {
     if (injecting || measuring != null) return;
     ticker?.cancel();
+    stride.reset();
     final measured = session.measured;
     setState(() {
       sessions[selected] = HydrationSession(Profile.demos[selected])
@@ -159,13 +172,13 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
               ),
               child: SafeArea(
                 child: LayoutBuilder(builder: (context, constraints) {
-                  final stageHeight = (constraints.maxHeight - 355)
-                      .clamp(248.0, 630.0).toDouble();
+                  final stageHeight = (constraints.maxHeight - type(365, 455))
+                      .clamp(type(248, 276), type(630, 690)).toDouble();
                   return Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 600),
+                      constraints: BoxConstraints(maxWidth: type(600, 900)),
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+                        padding: EdgeInsets.fromLTRB(type(18, 28), 6, type(18, 28), 6),
                         children: [
                           header(),
                           SizedBox(height: stageHeight, child: stage()),
@@ -186,13 +199,16 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
 
   Widget header() => Row(
     children: [
-      const Icon(Icons.water_drop, color: blue, size: 28),
+      Icon(Icons.water_drop, color: blue, size: type(28, 36)),
       const SizedBox(width: 7),
-      const Text('DROPS', style: TextStyle(
-        fontSize: 29, fontWeight: FontWeight.w900, color: blue, letterSpacing: 1.2,
+      Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
+        'DROPS', style: TextStyle(
+          fontSize: type(29, 38), fontWeight: FontWeight.w900, color: blue, letterSpacing: 1.2,
+        ),
+      ))),
+      Text('발표 모드', style: TextStyle(
+        color: ink, fontWeight: FontWeight.w700, fontSize: type(14, 20),
       )),
-      const Spacer(),
-      const Text('발표 모드', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
       IconButton(
         tooltip: '계산과 참고값', onPressed: showScience,
         icon: const Icon(Icons.info_outline_rounded, color: blue),
@@ -209,134 +225,175 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
           colors: [Color(0xff073aa6), Color(0xff1062d5), Color(0xff0c8cdf)],
         ),
       ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedBuilder(
-            animation: motion,
-            builder: (context, _) {
-              final batch = activeBatch;
-              final progress = batch == null ? 1.0 : motion.value;
-              final fill = batch == null
-                  ? session.bottleVolumeL
-                  : priorVolume + batch.volumeL *
-                      Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
-              return CustomPaint(painter: BottlePainter(
-                fraction: fill / HydrationSession.capacityL,
-                progress: progress, injecting: batch != null,
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              ));
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(15, 14, 15, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.timer_outlined, size: 19, color: Color(0xffb6edff)),
-                    const SizedBox(width: 5),
-                    Text('운동 ${session.elapsed}분', style: const TextStyle(
-                      color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700,
-                    )),
-                    const Spacer(),
-                    Text('1초 = 1분', style: TextStyle(
-                      color: Colors.white.withValues(alpha: .80), fontSize: 11,
-                    )),
-                  ],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(type(15, 22), 14, type(15, 22), 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              Icon(Icons.timer_outlined, size: type(19, 26), color: const Color(0xffb6edff)),
+              const SizedBox(width: 5),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
+                '운동 ${session.elapsed}분',
+                style: TextStyle(color: Colors.white, fontSize: type(15, 22), fontWeight: FontWeight.w700),
+              ))),
+              const SizedBox(width: 8),
+              Text('1초 = 1분', style: TextStyle(
+                color: Colors.white.withValues(alpha: .80), fontSize: type(11, 16),
+              )),
+            ]),
+            Expanded(child: bottleAndRunner()),
+            Row(children: [
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
+                session.measured ? '기본액 0.250 L' : '땀 측정 후 개인화',
+                style: TextStyle(
+                  color: Colors.white, fontSize: type(12, 17), fontWeight: FontWeight.w600,
                 ),
-                const Spacer(),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        session.measured
-                            ? '기본액 0.250 L\n'
-                              'Na+ ${session.profile.baseNa.toStringAsFixed(0)} · '
-                              'K+ ${session.profile.baseK.toStringAsFixed(1)} · '
-                              'Cl− ${session.profile.baseConcentration(Ion.chloride).toStringAsFixed(1)} mM'
-                            : '기본액  —\n땀 측정 후 개인화',
-                        style: const TextStyle(
-                          color: Colors.white, fontSize: 10, height: 1.4,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+              ))),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('병에 담긴 용액', style: TextStyle(
+                    color: const Color(0xffd9f6ff), fontSize: type(10, 16),
+                  )),
+                  Text(
+                    session.measured ? '${session.bottleVolumeL.toStringAsFixed(3)} L' : '— L',
+                    style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w900, fontSize: type(21, 30),
                     ),
-                    const SizedBox(width: 6),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text('병에 담긴 용액', style: TextStyle(
-                          color: Color(0xffd9f6ff), fontSize: 10,
-                        )),
-                        Text(
-                          session.measured ? '${session.bottleVolumeL.toStringAsFixed(3)} L' : '— L',
-                          style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w900, fontSize: 21,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+                  ),
+                ],
+              ),
+            ]),
+          ],
+        ),
       ),
     ),
   );
 
+  Widget bottleAndRunner() => LayoutBuilder(builder: (context, constraints) {
+    final runnerHeight = type(38, 53);
+    // The painted bottle and its shadow end just above this point.
+    const runnerTop = .89;
+    final artSize = math.min(
+      constraints.maxWidth, math.max(0.0, constraints.maxHeight - runnerHeight) / runnerTop,
+    );
+    return Center(
+      child: SizedBox(
+        width: artSize,
+        height: artSize * runnerTop + runnerHeight,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: 0, left: 0, right: 0, height: artSize,
+              child: AnimatedBuilder(
+                animation: motion,
+                builder: (context, _) {
+                  final batch = activeBatch;
+                  final progress = batch == null ? 1.0 : motion.value;
+                  final fill = batch == null
+                      ? session.bottleVolumeL
+                      : priorVolume + batch.volumeL *
+                          Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
+                  return CustomPaint(painter: BottlePainter(
+                    fraction: fill / HydrationSession.capacityL,
+                    progress: progress, injecting: batch != null,
+                    fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                  ));
+                },
+              ),
+            ),
+            if (session.running)
+              Positioned(
+                top: artSize * runnerTop,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    key: const ValueKey('running-motion'),
+                    size: Size(runnerHeight * 1.6, runnerHeight),
+                    painter: RunnerPainter(stride),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  });
+
   Widget losses() {
     final remaining = session.remaining;
-    const labels = ['수분', 'Na+', 'K+', 'Cl−'];
-    final amount = [
-      (remaining.volumeL * 1000).toStringAsFixed(0),
-      for (final ion in Ion.values) remaining.mg(ion).toStringAsFixed(0),
-    ];
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white, borderRadius: BorderRadius.circular(19),
         border: Border.all(color: const Color(0xffc9e5fa)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+        padding: EdgeInsets.symmetric(horizontal: type(12, 20), vertical: type(8, 12)),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              const Text('땀 손실 · 미공급분',
-                style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12)),
-              const Spacer(),
-              if (session.measured)
-                Text('${session.profile.sweatRateLph.toStringAsFixed(2)} L/h',
-                  style: const TextStyle(color: blue, fontSize: 11)),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
+                '개인별 이온량 · 병 기준', style: metricHeading,
+              ))),
+              const SizedBox(width: 8),
+              Flexible(child: fitLabel(
+                session.measured
+                    ? '땀 분비율 ${session.profile.sweatRateLph.toStringAsFixed(2)} L/h'
+                    : '땀 측정 전',
+                style: TextStyle(color: blue, fontSize: type(11, 17), fontWeight: FontWeight.w700),
+              )),
             ]),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Row(children: [
-              for (var i = 0; i < labels.length; i++)
-                Expanded(
-                  child: Column(children: [
-                    Text(labels[i], style: const TextStyle(color: ink, fontSize: 11)),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        !session.measured ? '—' : '${double.parse(amount[i]) > 0 ? '−' : ''}${amount[i]} ${i == 0 ? 'mL' : 'mg'}',
-                        style: TextStyle(
-                          color: session.elapsed > 0 && double.parse(amount[i]) > 0 ? red : ink,
-                          fontSize: 14, fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
+              for (final ion in Ion.values)
+                metric(ion.symbol, session.bottleConcentration(ion) * session.bottleVolumeL * ion.mgPerMmol, 'mg'),
+            ]),
+            Divider(height: type(13, 19), color: const Color(0xffc9e5fa)),
+            Text('부족 이온 · 수분', style: metricHeading),
+            const SizedBox(height: 4),
+            Row(children: [
+              metric('수분', remaining.volumeL * 1000, 'mL', deficit: true),
+              for (final ion in Ion.values)
+                metric(ion.symbol, remaining.mg(ion), 'mg', deficit: true),
             ]),
           ],
         ),
       ),
     );
   }
+
+  TextStyle get metricHeading => TextStyle(
+    color: ink, fontWeight: FontWeight.w800, fontSize: type(12, 19),
+  );
+
+  Widget metric(String label, double amount, String unit, {bool deficit = false}) {
+    final rounded = amount.round();
+    final shortfall = deficit && rounded > 0;
+    return Expanded(
+      child: Column(children: [
+        fitLabel(label, style: TextStyle(color: ink, fontSize: type(11, 16))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: fitLabel(
+            session.measured ? '${shortfall ? '−' : ''}$rounded $unit' : '—',
+            style: TextStyle(
+              color: shortfall ? red : ink,
+              fontSize: type(14, 23), fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget fitLabel(String label, {TextStyle? style}) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(label, maxLines: 1, softWrap: false, style: style),
+  );
 
   String get supplyStatus {
     final batch = activeBatch;
@@ -352,58 +409,67 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
     return '운동 10분마다 공급';
   }
 
-  Widget actions() => Column(
-    children: [
-      Row(
-        children: [
-          Expanded(child: OutlinedButton(
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5)),
-            onPressed: measuring != null || session.measured ? null : measure,
-            child: Text(measuring != null ? '측정 중' : session.measured ? '측정 완료' : '땀 측정'),
-          )),
-          const SizedBox(width: 6),
-          Expanded(child: OutlinedButton(
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5)),
-            onPressed: session.measured ? toggleRun : null,
-            child: Text(session.running ? '일시정지' : session.elapsed > 0 ? '계속 달리기' : '달리기 시작'),
-          )),
-          const SizedBox(width: 6),
-          Expanded(child: FilledButton(
-            onPressed: session.measured && session.elapsed > 0 &&
-                !injecting && session.hasRoom ? toggleSupply : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: blue, padding: const EdgeInsets.symmetric(horizontal: 5),
-            ),
-            child: Text(session.supplyEnabled ? '공급 끄기' : '공급'),
-          )),
-        ],
-      ),
-      Row(
-        children: [
-          Expanded(child: Text(supplyStatus, style: const TextStyle(
-            color: ink, fontSize: 10, fontWeight: FontWeight.w600,
-          ))),
-          if (session.measured && !session.hasRoom)
-            TextButton(
-              onPressed: injecting ? null : () => setState(() {
-                session.refreshBottle();
-                tryDispense();
-              }),
-              child: const Text('병 교체'),
-            ),
-        ],
-      ),
-      if (session.measured)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(_batchDetails(activeBatch ?? SupplyBatch(session.profile, 10)),
-              style: const TextStyle(color: blue, fontSize: 10)),
-          ),
+  Widget actions() {
+    final buttonSize = Size(0, type(40, 58));
+    final buttonPadding = EdgeInsets.symmetric(horizontal: type(5, 12));
+    final buttonText = TextStyle(fontSize: type(14, 22), fontWeight: FontWeight.w700);
+    final outlineStyle = OutlinedButton.styleFrom(
+      padding: buttonPadding, minimumSize: buttonSize, textStyle: buttonText,
+    );
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: OutlinedButton(
+              style: outlineStyle,
+              onPressed: measuring != null || session.measured ? null : measure,
+              child: fitLabel(measuring != null ? '측정 중' : session.measured ? '측정 완료' : '땀 측정'),
+            )),
+            const SizedBox(width: 6),
+            Expanded(child: OutlinedButton(
+              style: outlineStyle,
+              onPressed: session.measured ? toggleRun : null,
+              child: fitLabel(session.running ? '일시정지' : session.elapsed > 0 ? '계속 달리기' : '달리기 시작'),
+            )),
+            const SizedBox(width: 6),
+            Expanded(child: FilledButton(
+              onPressed: session.measured && session.elapsed > 0 &&
+                  !injecting && session.hasRoom ? toggleSupply : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: blue, padding: buttonPadding,
+                minimumSize: buttonSize, textStyle: buttonText,
+              ),
+              child: fitLabel(session.supplyEnabled ? '공급 끄기' : '공급'),
+            )),
+          ],
         ),
-    ],
-  );
+        Row(
+          children: [
+            Expanded(child: Text(supplyStatus, style: TextStyle(
+              color: ink, fontSize: type(11, 17), fontWeight: FontWeight.w600,
+            ))),
+            if (session.measured && !session.hasRoom)
+              TextButton(
+                onPressed: injecting ? null : () => setState(() {
+                  session.refreshBottle();
+                  tryDispense();
+                }),
+                child: fitLabel('병 교체', style: TextStyle(fontSize: type(14, 18))),
+              ),
+          ],
+        ),
+        if (session.measured)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(_batchDetails(activeBatch ?? SupplyBatch(session.profile, 10)),
+                style: TextStyle(color: blue, fontSize: type(10, 16))),
+            ),
+          ),
+      ],
+    );
+  }
 
   String _batchDetails(SupplyBatch batch) =>
       '10분 주입량 · 물 ${batch.waterMl.toStringAsFixed(1)} mL · '
@@ -411,24 +477,34 @@ class _DropsHomeState extends State<DropsHome> with SingleTickerProviderStateMix
       'KCl ${batch.potassiumStockMl.toStringAsFixed(2)} mL';
 
   Widget profiles() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       for (int i = 0; i < sessions.length; i++)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: ChoiceChip(
-            visualDensity: VisualDensity.compact,
-            label: Text(sessions[i].profile.name, style: const TextStyle(fontSize: 11)),
-            showCheckmark: false,
-            selected: i == selected,
-            onSelected: (_) => changeProfile(i),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: type(5, 8)),
+            child: ChoiceChip(
+              padding: EdgeInsets.symmetric(vertical: type(5, 8)),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+              label: SizedBox(
+                width: double.infinity,
+                height: type(28, 42),
+                child: fitLabel(sessions[i].profile.name, style: TextStyle(
+                  fontSize: type(14, 22), fontWeight: FontWeight.w800,
+                )),
+              ),
+              showCheckmark: false,
+              selected: i == selected,
+              onSelected: (_) => changeProfile(i),
+            ),
           ),
         ),
-      if (session.elapsed > 0)
-        IconButton(
-          iconSize: 18, tooltip: '운동 다시 시작', onPressed: resetSession,
+      SizedBox(
+        width: type(44, 52),
+        child: session.elapsed == 0 ? null : IconButton(
+          iconSize: type(18, 26), tooltip: '운동 다시 시작', onPressed: resetSession,
           icon: const Icon(Icons.refresh_rounded, color: blue),
         ),
+      ),
     ],
   );
 

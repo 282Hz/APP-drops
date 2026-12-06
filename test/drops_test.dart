@@ -1,26 +1,9 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:drops/hydration.dart';
 import 'package:drops/main.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> capture(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(const ValueKey('capture')),
-  );
-  await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    final file = File('build/ui-review/$name.png');
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(data!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+import 'ui_review_capture.dart';
 
 void main() {
   test('All profiles conserve fluid, ions and capacity', () {
@@ -52,19 +35,8 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final fontFile = Platform.environment['DROPS_REVIEW_FONT'];
-    if (fontFile != null) {
-      await tester.runAsync(() async {
-        await (FontLoader('Drops Review')
-          ..addFont(File(fontFile).readAsBytes().then(ByteData.sublistView))).load();
-        final flutter = Platform.environment['FLUTTER_ROOT'];
-        final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-        if (await icons.exists()) {
-          await (FontLoader('MaterialIcons')
-            ..addFont(icons.readAsBytes().then(ByteData.sublistView))).load();
-        }
-      });
-    }
+    final fontFile = reviewFontPath();
+    await loadReviewFont(tester, fontFile);
     await tester.pumpWidget(RepaintBoundary(
       key: const ValueKey('capture'),
       child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
@@ -75,9 +47,10 @@ void main() {
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
-    expect(find.text('0.90 L/h'), findsOneWidget);
+    expect(find.text('땀 분비율 0.90 L/h'), findsOneWidget);
     await tester.tap(find.text('달리기 시작'));
     await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('running-motion')), findsOneWidget);
     await tester.tap(find.text('공급'));
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('운동 9분'), findsOneWidget);
@@ -90,18 +63,57 @@ void main() {
     await capture(tester, '03-injection');
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('유리'));
+    expect(find.byKey(const ValueKey('running-motion')), findsNothing);
+    await tester.tap(find.text('영희'));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
-    expect(find.text('0.66 L/h'), findsOneWidget);
+    expect(find.text('땀 분비율 0.66 L/h'), findsOneWidget);
     await tester.tap(find.text('맹구'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
-    expect(find.text('1.14 L/h'), findsOneWidget);
+    expect(find.text('땀 분비율 1.14 L/h'), findsOneWidget);
+  });
+
+  testWidgets('Tablet presentation shows profile amounts and the run state', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final fontFile = reviewFontPath();
+    await loadReviewFont(tester, fontFile);
+    await tester.pumpWidget(RepaintBoundary(
+      key: const ValueKey('capture'),
+      child: DropsApp(showSplash: false, fontFamily: fontFile == null ? null : 'Drops Review'),
+    ));
+    await tester.pumpAndSettle();
+    final profiles = find.byType(ChoiceChip);
+    expect(profiles, findsNWidgets(3));
+    expect(tester.getSize(profiles.first).height, greaterThanOrEqualTo(48));
+    expect(find.text('개인별 이온량 · 병 기준'), findsOneWidget);
+    expect(find.text('부족 이온 · 수분'), findsOneWidget);
+    await capture(tester, '04-tablet-before-measurement');
+
+    await tester.tap(find.text('영희'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('땀 측정'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(find.text('땀 분비율 0.66 L/h'), findsOneWidget);
+    expect(find.text('57 mg'), findsOneWidget);
+    expect(find.text('0 mL'), findsOneWidget);
+    await tester.tap(find.text('달리기 시작'));
+    await tester.pump(const Duration(seconds: 1));
+    final runner = find.byKey(const ValueKey('running-motion'));
+    expect(runner, findsOneWidget);
+    expect(find.text('−11 mL'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 120));
+    await capture(tester, '05-tablet-running');
+    await tester.tap(find.text('일시정지'));
+    await tester.pumpAndSettle();
+    expect(runner, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

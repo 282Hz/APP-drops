@@ -96,7 +96,10 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   }
 
   void toggleRun() {
-    setState(() => session.running = !session.running);
+    setState(() {
+      session.running = !session.running;
+      if (session.running) session.hasStartedRunning = true;
+    });
     ticker?.cancel();
     if (!session.running) stride.stop();
     if (session.running) {
@@ -176,27 +179,18 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
                   return Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: type(600, 900)),
-                      child: Padding(
+                      child: ListView(
                         padding: EdgeInsets.fromLTRB(type(18, 28), 6, type(18, 28), 6),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: ListView(
-                                padding: EdgeInsets.zero,
-                                children: [
-                                  header(),
-                                  SizedBox(height: stageHeight, child: stage()),
-                                  const SizedBox(height: 9),
-                                  losses(),
-                                  const SizedBox(height: 10),
-                                  actions(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            profiles(),
-                          ],
-                        ),
+                        children: [
+                          header(),
+                          SizedBox(height: stageHeight, child: stage()),
+                          const SizedBox(height: 9),
+                          losses(),
+                          const SizedBox(height: 10),
+                          actions(),
+                          const SizedBox(height: 6),
+                          profiles(),
+                        ],
                       ),
                     ),
                   );
@@ -318,14 +312,14 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
                 },
               ),
             ),
-            if (session.running)
+            if (session.hasStartedRunning)
               Positioned(
                 top: artSize * runnerTop,
                 child: RepaintBoundary(
                   child: CustomPaint(
-                    key: const ValueKey('running-motion'),
+                    key: const ValueKey('workout-figure'),
                     size: Size(runnerHeight * 1.6, runnerHeight),
-                    painter: RunnerPainter(stride),
+                    painter: RunnerPainter(session.running ? stride : null),
                   ),
                 ),
               ),

@@ -279,52 +279,48 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
   );
 
   Widget bottleAndRunner() => LayoutBuilder(builder: (context, constraints) {
-    final runnerHeight = type(38, 53);
-    // Position the runner below the bottle outline and over its soft shadow.
-    const runnerTop = .96;
-    final artSize = math.min(
-      constraints.maxWidth, math.max(0.0, constraints.maxHeight - runnerHeight) / runnerTop,
-    );
+    final height = constraints.maxHeight;
+    final runnerHeight = math.min(type(46, 65), height * .36);
+    final gap = math.min(type(12, 22), height * .10);
+    final artSize = math.min(constraints.maxWidth, height - runnerHeight - 2 * gap);
     return Center(
-      child: SizedBox(
-        width: artSize,
-        height: artSize * runnerTop + runnerHeight,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            Positioned(
-              top: 0, left: 0, right: 0, height: artSize,
-              child: AnimatedBuilder(
-                animation: motion,
-                builder: (context, _) {
-                  final batch = activeBatch;
-                  final progress = batch == null ? 1.0 : motion.value;
-                  final fill = batch == null
-                      ? session.bottleVolumeL
-                      : priorVolume + batch.volumeL *
-                          Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
-                  return CustomPaint(painter: BottlePainter(
-                    fraction: fill / HydrationSession.capacityL,
-                    progress: progress, injecting: batch != null,
-                    fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                  ));
-                },
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: artSize,
+            child: AnimatedBuilder(
+              animation: motion,
+              builder: (context, _) {
+                final batch = activeBatch;
+                final progress = batch == null ? 1.0 : motion.value;
+                final fill = batch == null
+                    ? session.bottleVolumeL
+                    : priorVolume + batch.volumeL *
+                        Curves.easeOut.transform(((progress - .30) / .70).clamp(0, 1).toDouble());
+                return CustomPaint(painter: BottlePainter(
+                  fraction: fill / HydrationSession.capacityL,
+                  progress: progress, injecting: batch != null,
+                  fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                ));
+              },
             ),
-            if (session.hasStartedRunning)
-              Positioned(
-                top: artSize * runnerTop,
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    key: const ValueKey('workout-figure'),
-                    size: Size(runnerHeight * 1.6, runnerHeight),
-                    painter: RunnerPainter(session.running ? stride : null),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+          SizedBox(height: gap),
+          SizedBox(
+            width: runnerHeight * 1.6,
+            height: runnerHeight,
+            child: session.hasStartedRunning
+                ? RepaintBoundary(
+                    child: CustomPaint(
+                      key: const ValueKey('workout-figure'),
+                      painter: RunnerPainter(session.running ? stride : null),
+                    ),
+                  )
+                : null,
+          ),
+          SizedBox(height: gap),
+        ],
       ),
     );
   });

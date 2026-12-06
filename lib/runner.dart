@@ -21,17 +21,17 @@ class RunnerPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2.5;
 
-    canvas.drawLine(const Offset(18, 38), const Offset(53, 38), back);
+    canvas.drawLine(const Offset(14.5, 38), const Offset(49.5, 38), back);
     final animation = stride;
     if (animation == null) {
-      const shoulder = Offset(35, 13);
-      const hip = Offset(35, 24);
-      canvas.drawCircle(const Offset(35, 7), 3.5, front);
+      const shoulder = Offset(32, 13);
+      const hip = Offset(32, 24);
+      canvas.drawCircle(const Offset(32, 7), 3.5, front);
       canvas.drawLine(shoulder, hip, front);
-      canvas.drawLine(shoulder, const Offset(29, 23), back);
-      canvas.drawLine(shoulder, const Offset(41, 23), front);
-      canvas.drawLine(hip, const Offset(31, 36), back);
-      canvas.drawLine(hip, const Offset(39, 36), front);
+      canvas.drawLine(shoulder, const Offset(26, 23), back);
+      canvas.drawLine(shoulder, const Offset(38, 23), front);
+      canvas.drawLine(hip, const Offset(28, 36), back);
+      canvas.drawLine(hip, const Offset(36, 36), front);
       canvas.restore();
       return;
     }
@@ -39,10 +39,10 @@ class RunnerPainter extends CustomPainter {
     final phase = animation.value * 2 * math.pi;
     final swing = math.sin(phase);
     final bounce = 1.7 * math.cos(phase * 2);
-    final hip = Offset(34, 22 + bounce);
-    final shoulder = Offset(41, 11 + bounce);
-    canvas.drawLine(const Offset(8, 18), const Offset(19, 18), back);
-    canvas.drawLine(const Offset(12, 24), const Offset(22, 24), back);
+    final hip = Offset(29, 22 + bounce);
+    final shoulder = Offset(36, 11 + bounce);
+    canvas.drawLine(const Offset(5, 18), const Offset(16, 18), back);
+    canvas.drawLine(const Offset(9, 24), const Offset(19, 24), back);
 
     void limb(Offset start, Offset joint, Offset end, Paint paint) {
       canvas.drawLine(start, joint, paint);

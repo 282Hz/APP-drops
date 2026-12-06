@@ -1,3 +1,4 @@
+import 'package:drops/bottle.dart';
 import 'package:drops/hydration.dart';
 import 'package:drops/main.dart';
 import 'package:drops/runner.dart';
@@ -151,6 +152,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final runner = find.byKey(const ValueKey('workout-figure'));
     expect(runner, findsOneWidget);
+    final bottle = find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is BottlePainter);
+    final runnerRect = tester.getRect(runner);
+    final bottleRect = tester.getRect(bottle);
+    expect(runnerRect.center.dx, closeTo(bottleRect.center.dx, .5));
+    expect(runnerRect.top - bottleRect.bottom, greaterThanOrEqualTo(20));
+    expect(runnerRect.height, greaterThan(53));
     expect(find.text('−11 mL'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 120));
     await capture(tester, '05-tablet-running');
@@ -158,6 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(runner, findsOneWidget);
     expect((tester.widget<CustomPaint>(runner).painter as RunnerPainter).stride, isNull);
+    expect(tester.getRect(runner), runnerRect);
     await capture(tester, '06-tablet-paused');
     await tester.tap(find.text('계속 달리기'));
     await tester.pump();

@@ -53,18 +53,20 @@ class BottlePainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(bottle);
     final surface = 277.0 - fraction.clamp(0.0, 1.0).toDouble() * 143;
-    final wave = injecting ? 4 + math.sin(progress * math.pi * 10) * 4 : 4.0;
-    final liquid = Path()..moveTo(81, surface)
-      ..cubicTo(125, surface + wave, 149, surface - wave, 179, surface)
-      ..quadraticBezierTo(207, surface + wave, 247, surface - 2)
-      ..lineTo(247, 288)..lineTo(81, 288)..close();
-    canvas.drawPath(liquid, Paint()..shader = const LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xff8bf9ff), Color(0xff29cfee), Color(0xff187bdd)],
-    ).createShader(Rect.fromLTWH(81, surface, 166, 288 - surface)));
-    for (final point in const [Offset(121, 262), Offset(193, 244), Offset(147, 272),
-      Offset(203, 264), Offset(182, 259), Offset(136, 251)]) {
-      if (point.dy > surface + 3) canvas.drawCircle(point, 2.5, line);
+    if (fraction > 0) {
+      final wave = injecting ? 4 + math.sin(progress * math.pi * 10) * 4 : 4.0;
+      final liquid = Path()..moveTo(81, surface)
+        ..cubicTo(125, surface + wave, 149, surface - wave, 179, surface)
+        ..quadraticBezierTo(207, surface + wave, 247, surface - 2)
+        ..lineTo(247, 288)..lineTo(81, 288)..close();
+      canvas.drawPath(liquid, Paint()..shader = const LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xff8bf9ff), Color(0xff29cfee), Color(0xff187bdd)],
+      ).createShader(Rect.fromLTWH(81, surface, 166, 288 - surface)));
+      for (final point in const [Offset(121, 262), Offset(193, 244), Offset(147, 272),
+        Offset(203, 264), Offset(182, 259), Offset(136, 251)]) {
+        if (point.dy > surface + 3) canvas.drawCircle(point, 2.5, line);
+      }
     }
     for (var i = 0; i < 6; i++) {
       final y = 163.0 + 17 * i;

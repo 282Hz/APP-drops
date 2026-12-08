@@ -7,6 +7,7 @@ on:
       - 'lib/**'
       - 'test/**'
       - 'android/**'
+      - 'web/**'
       - 'pubspec.*'
       - '.github/workflows/drops-android.yml'
   pull_request:
@@ -39,6 +40,13 @@ jobs:
       - run: flutter test
         env:
           DROPS_REVIEW_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+      - name: Build web
+        run: flutter build web --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DROPS-Web
+          path: build/web/
+          if-no-files-found: error
       - run: flutter build apk --release --split-per-abi
       - name: Verify and name Android installer
         run: |

@@ -16,7 +16,7 @@ class Profile {
 
   static const demos = [
     Profile('철수', .90, 42, 4.3, 12, 2.2),
-    Profile('영희', .66, 33, 3.8, 10, 2.0),
+    Profile('유리', .66, 33, 3.8, 10, 2.0),
     Profile('맹구', 1.14, 49, 4.9, 14, 2.5),
   ];
 
@@ -61,7 +61,7 @@ class SupplyBatch {
 class HydrationSession {
   HydrationSession(this.profile);
   static const interval = 10;
-  static const baseVolumeL = .25;
+  static const baseVolumeL = 0.0;
   static const capacityL = 1.0;
 
   final Profile profile;
@@ -79,9 +79,12 @@ class HydrationSession {
     profile, remaining.minutes >= interval ? interval : 0,
   );
   double get bottleVolumeL => baseVolumeL + SupplyBatch(profile, bottleMinutes).volumeL;
-  double bottleConcentration(Ion ion) =>
-      (profile.baseConcentration(ion) * baseVolumeL +
-          SupplyBatch(profile, bottleMinutes).mmol(ion)) / bottleVolumeL;
+  double bottleConcentration(Ion ion) {
+    final volume = bottleVolumeL;
+    if (volume == 0) return 0;
+    final batch = SupplyBatch(profile, bottleMinutes);
+    return (profile.baseConcentration(ion) * baseVolumeL + batch.mmol(ion)) / volume;
+  }
   int get minutesUntilBatch => math.max(0, interval - remaining.minutes);
   bool get hasRoom => bottleVolumeL + SupplyBatch(profile, interval).volumeL <= capacityL + 1e-9;
 

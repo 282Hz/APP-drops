@@ -269,7 +269,9 @@ class _DropsHomeState extends State<DropsHome> with TickerProviderStateMixin {
             Expanded(child: bottleAndRunner()),
             Row(children: [
               Expanded(child: Align(alignment: Alignment.centerLeft, child: fitLabel(
-                session.measured ? '기본액 0.250 L' : '땀 측정 후 개인화',
+                session.measured
+                    ? '기본액 ${HydrationSession.baseVolumeL.toStringAsFixed(3)} L'
+                    : '땀 측정 후 개인화',
                 style: TextStyle(
                   color: Colors.white, fontSize: type(12, 17), fontWeight: FontWeight.w600,
                 ),

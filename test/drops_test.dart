@@ -14,6 +14,10 @@ void main() {
       final session = HydrationSession(profile)
         ..supplyEnabled = true
         ..elapsed = 9;
+      expect(session.bottleVolumeL, 0);
+      for (final ion in Ion.values) {
+        expect(session.bottleConcentration(ion), 0);
+      }
       expect(session.dispense(), isNull);
       session.elapsed = 11;
       final first = session.dispense()!;
@@ -23,12 +27,16 @@ void main() {
         closeTo(first.sodiumStockMl + first.potassiumStockMl, .0001));
       expect(session.remaining.minutes, 1);
       expect(session.dispense(), isNull);
-      expect(session.bottleVolumeL, closeTo(.25 + first.volumeL, .0001));
+      expect(session.bottleVolumeL, closeTo(first.volumeL, .0001));
+      for (final ion in Ion.values) {
+        expect(session.bottleConcentration(ion), closeTo(profile.sweatConcentration(ion), .0001));
+      }
       session.elapsed = 120;
       while (session.dispense() != null) {}
       expect(session.bottleVolumeL, lessThanOrEqualTo(1.000000001));
       final queued = session.remaining.minutes;
       session.refreshBottle();
+      expect(session.bottleVolumeL, 0);
       expect(session.remaining.minutes, queued);
       expect(session.dispense(), isNotNull);
     }
@@ -71,7 +79,7 @@ void main() {
     expect(brand, findsOneWidget);
     await tester.runAsync(() => precacheImage(dropsLogo, tester.element(brand)));
     await tester.pump();
-    final profiles = ['철수', '영희', '맹구'].map(find.text).toList();
+    final profiles = ['철수', '유리', '맹구'].map(find.text).toList();
     final positions = profiles.map(tester.getCenter).toList();
     expect(positions[1].dx, closeTo(195, .5));
     final runLabel = tester.widget<Text>(find.text('달리기 시작'));
@@ -90,19 +98,19 @@ void main() {
     await tester.tap(find.text('공급'));
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('운동 9분'), findsOneWidget);
-    expect(find.text('0.250 L'), findsOneWidget);
+    expect(find.text('0.000 L'), findsOneWidget);
     await capture(tester, '02-running');
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 800));
     expect(find.textContaining('주입 중'), findsOneWidget);
-    expect(find.text('0.400 L'), findsOneWidget);
+    expect(find.text('0.150 L'), findsOneWidget);
     await capture(tester, '03-injection');
     await tester.tap(find.text('일시정지'));
     await tester.pumpAndSettle();
     final pausedFigure = find.byKey(const ValueKey('workout-figure'));
     expect(pausedFigure, findsOneWidget);
     expect((tester.widget<CustomPaint>(pausedFigure).painter as RunnerPainter).stride, isNull);
-    await tester.tap(find.text('영희'));
+    await tester.tap(find.text('유리'));
     await tester.pumpAndSettle();
     expect(find.text('— L'), findsOneWidget);
     await tester.tap(find.text('땀 측정'));
@@ -135,7 +143,7 @@ void main() {
     expect(find.text('개인별 이온량 · 병 기준'), findsOneWidget);
     expect(find.text('부족 이온 · 수분'), findsOneWidget);
     final stage = find.byKey(const ValueKey('bottle-stage'));
-    final nameButton = find.widgetWithText(ChoiceChip, '영희');
+    final nameButton = find.widgetWithText(ChoiceChip, '유리');
     final compactStage = tester.getRect(stage);
     final compactFooter = tester.getRect(nameButton);
     expect(compactFooter.bottom, closeTo(994, 1));
@@ -146,13 +154,13 @@ void main() {
     expect(tester.getRect(nameButton).bottom, closeTo(1274, 1));
     await capture(tester, '04-tablet-before-measurement');
 
-    await tester.tap(find.text('영희'));
+    await tester.tap(find.text('유리'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('땀 측정'));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
     expect(find.text('땀 분비율 0.66 L/h'), findsOneWidget);
-    expect(find.text('57 mg'), findsOneWidget);
+    expect(find.text('0 mg'), findsNWidgets(6));
     expect(find.text('0 mL'), findsOneWidget);
     final injectionDetails = find.textContaining('10분 주입량');
     expect(tester.getRect(nameButton).bottom, closeTo(1274, 1));
